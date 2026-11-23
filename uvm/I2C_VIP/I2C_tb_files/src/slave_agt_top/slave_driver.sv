@@ -133,31 +133,38 @@ join
 endtask:run_phase
 
 task slave_driver::start_condition();
-	@ (negedge sda)
-	if (scl==1'b1)
+	@(negedge vif.sda);
+	if (vif.scl == 1'b1)
 	begin
 		//if (start_detected==1)
 		//phase.raise_objection(this);
-	-> start_e;
-	$display("start condition detection");
-        end
-endtask:start_condition
+		-> start_e;
+		$display("start condition detection");
+	end
+endtask: start_condition
 
-/*task slave_drive::stop_condition();
-	@ (posedge sda)
-	if (scl==1'b1)
+task slave_driver::stop_condition();
+	@(posedge vif.sda);
+	if (vif.scl == 1'b1)
 	begin
 		//if (start_detected==0)
 		//phase.drop_objection(this);
-	-> stop_e;
-        end
-endtask:stop_condition
+		-> stop_e;
+	end
+endtask: stop_condition
+
+task slave_driver::slave_address();
+	// Receive 7-bit address + R/W bit from vif.sda
+endtask: slave_address
+
+task slave_driver::valid_slave_address();
+	// Check address match against slave config
+endtask: valid_slave_address
 
 task slave_driver::slave_ack();
-	@ (negedge scl)
-	sda==1'b0;
+	@(negedge vif.scl);
+	vif.sda_int <= 1'b0;
 
-	@ (negedge scl)
-	sda==1'b1;
-  
-endtask:slave_ack
+	@(negedge vif.scl);
+	vif.sda_int <= 1'b1;
+endtask: slave_ack

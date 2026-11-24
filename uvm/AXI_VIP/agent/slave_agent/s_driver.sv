@@ -199,7 +199,7 @@ class s_driver extends uvm_driver #(axi_txn);
     // Wait until handshake happens (slave must HOLD signals)
     do begin
       @(vif.drv_cb_s);
-    end while (!(vif.drv_cb_s.RREADY === 1'b1 && vif.drv_cb_s.RVALID === 1'b1));
+    end while (!(vif.drv_cb_s.RREADY === 1'b1 && vif.RVALID === 1'b1));
 
     // Drop valid after handshake
     vif.drv_cb_s.RVALID <= 1'b0;

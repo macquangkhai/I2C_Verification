@@ -17,8 +17,10 @@
 
 class slave_agent_config extends uvm_object;
 	`uvm_object_utils(slave_agent_config)
-	//virtual i2c_if vif;
-	uvm_active_passive_enum is_active=UVM_ACTIVE;  
+	virtual i2c_intf vif;
+	uvm_active_passive_enum is_active=UVM_ACTIVE;
+	bit [6:0] slave_addr = 7'h50;
+	bit       accept_any_addr = 1'b1;
 
 
 

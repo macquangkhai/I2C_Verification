@@ -36,6 +36,7 @@ class master_agent_config extends uvm_object;
 	
   //Each master can decide its own frequenecy of operation based on this value
    int clk_period=10;
+   int no_of_data_item=1;
 
 
 //---------------------------------------------

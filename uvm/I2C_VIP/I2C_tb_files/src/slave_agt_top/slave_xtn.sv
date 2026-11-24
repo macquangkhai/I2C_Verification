@@ -17,7 +17,23 @@
 
 
 class slave_xtn extends uvm_sequence_item;
-`uvm_object_utils(slave_xtn)
+  rand bit [6:0] addr;
+  rand bit       rw;          // 0 = Write (Master->Slave), 1 = Read (Slave->Master)
+  rand bit [7:0] data[$];     // Data bytes transferred
+  bit            ack[$];      // 0 = ACK, 1 = NACK for each byte
+  rand bit       nack_on_addr = 1'b0;
+  rand bit       nack_on_data = 1'b0;
+  bit            stop_seen;
+
+  `uvm_object_utils_begin(slave_xtn)
+    `uvm_field_int(addr, UVM_ALL_ON)
+    `uvm_field_int(rw, UVM_ALL_ON)
+    `uvm_field_queue_int(data, UVM_ALL_ON)
+    `uvm_field_queue_int(ack, UVM_ALL_ON)
+    `uvm_field_int(nack_on_addr, UVM_ALL_ON)
+    `uvm_field_int(nack_on_data, UVM_ALL_ON)
+    `uvm_field_int(stop_seen, UVM_ALL_ON)
+  `uvm_object_utils_end
 
 
 //---------------------------------------------

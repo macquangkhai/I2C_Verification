@@ -1,0 +1,6 @@
+sim_check/
+xsim.dir/
+*.log
+*.pb
+*.jou
+*.wdb

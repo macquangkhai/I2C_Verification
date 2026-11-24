@@ -25,6 +25,7 @@ interface i2c_intf;
   wire sda;
   bit clk_int;
   bit sda_int=1;
+  bit sda_slave_int=1;
  // logic scl_i;
  // logic sda_i;
 
@@ -65,7 +66,7 @@ interface i2c_intf;
   assign (weak0,weak1)scl=1'b1;
   assign scl_i = scl;
 
-  assign sda=(sda_int) ? 1'bz:1'b0;
+  assign sda=(sda_int && sda_slave_int) ? 1'bz:1'b0;
   assign (weak0,weak1)sda=1'b1;
   assign sda_i = sda;
 

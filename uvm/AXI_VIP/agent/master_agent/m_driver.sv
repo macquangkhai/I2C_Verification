@@ -205,7 +205,7 @@ task m_driver::read_data(axi_txn xtn);
     @(vif.drv_cb_m);
 
     // THE HANDSHAKE CHECK
-    if (vif.drv_cb_m.RVALID === 1'b1 && vif.drv_cb_m.RREADY === 1'b1) begin
+    if (vif.drv_cb_m.RVALID === 1'b1 && vif.RREADY === 1'b1) begin
       
       // Perform Protocol Checks on the sampled handshake
       if (i == xtn.ARLEN && vif.drv_cb_m.RLAST !== 1'b1)
@@ -214,6 +214,7 @@ task m_driver::read_data(axi_txn xtn);
       if (i != xtn.ARLEN && vif.drv_cb_m.RLAST === 1'b1)
         `uvm_error("AXI_LAST", "RLAST asserted early!")
 
+      xtn.RDATA.push_back(vif.drv_cb_m.RDATA);
       `uvm_info(get_type_name(), $sformatf("Beat %0d ACKED: RDATA=0x%0h", i, vif.drv_cb_m.RDATA), UVM_HIGH)
       
       // Increment beat counter only on successful handshake

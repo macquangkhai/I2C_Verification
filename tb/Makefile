@@ -2,7 +2,7 @@
 # Vivado xsim Makefile for i2c_master_axil UVM Testbench (Phase 2)
 #==============================================================================#
 
-TEST ?= phase2_smoke_test
+TEST ?= i2c_write_read_test
 SNAP ?= sim_snap
 
 RTL_DIR := ../rtl/source
@@ -30,6 +30,7 @@ VIP_FILES := \
 
 TB_FILES := \
 	smoke_test_pkg.sv \
+	soc_i2c_pkg.sv \
 	i2c_master_axil_wrapper.sv \
 	tb_top.sv
 

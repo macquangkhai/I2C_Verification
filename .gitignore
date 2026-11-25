@@ -4,3 +4,4 @@ xsim.dir/
 *.pb
 *.jou
 *.wdb
+xsim.covdb/

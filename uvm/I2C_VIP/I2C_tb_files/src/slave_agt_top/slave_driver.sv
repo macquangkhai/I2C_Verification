@@ -163,7 +163,8 @@ task slave_driver::handle_transaction();
           tx_byte = 8'hA0 + byte_idx[7:0];
 
         for (int i = 7; i >= 0; i--) begin
-          @(negedge vif.scl);
+          if (!(byte_idx == 0 && i == 7))
+            @(negedge vif.scl);
           vif.sda_slave_int <= tx_byte[i];
         end
         // Release SDA on 9th falling edge so Master can drive ACK/NACK

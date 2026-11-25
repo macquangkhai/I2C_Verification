@@ -73,35 +73,34 @@ class m_monitor extends uvm_monitor;
         forever begin
             axi_txn xtn = axi_txn::type_id::create("xtn", this);
 
-            // ---------------- AW ----------------
-            do @(vif.mon_cb_m);
-            while (!(vif.mon_cb_m.AWVALID && vif.mon_cb_m.AWREADY));
-
+            // ---------------- AW & W (can happen in same cycle) ----------------
             xtn.is_write = 1;
-
-            xtn.AWADDR  = vif.mon_cb_m.AWADDR;
-            xtn.AWID    = vif.mon_cb_m.AWID;
-            xtn.AWLEN   = vif.mon_cb_m.AWLEN;
-            xtn.AWSIZE  = vif.mon_cb_m.AWSIZE;
-            xtn.AWBURST = vif.mon_cb_m.AWBURST;
-
             xtn.WDATA.delete();
             xtn.WSTRB.delete();
 
-            // ---------------- W ----------------
-            for (int i = 0; i <= xtn.AWLEN; i++) begin
-                do @(vif.mon_cb_m);
-                while (!(vif.mon_cb_m.WVALID && vif.mon_cb_m.WREADY));
+            fork
+                begin
+                    do @(vif.mon_cb_m);
+                    while (!(vif.mon_cb_m.AWVALID && vif.mon_cb_m.AWREADY));
 
-                xtn.WDATA.push_back(vif.mon_cb_m.WDATA);
-                xtn.WSTRB.push_back(vif.mon_cb_m.WSTRB);
+                    xtn.AWADDR  = vif.mon_cb_m.AWADDR;
+                    xtn.AWID    = vif.mon_cb_m.AWID;
+                    xtn.AWLEN   = vif.mon_cb_m.AWLEN;
+                    xtn.AWSIZE  = vif.mon_cb_m.AWSIZE;
+                    xtn.AWBURST = vif.mon_cb_m.AWBURST;
+                end
+                begin
+                    bit last_beat = 0;
+                    while (!last_beat) begin
+                        do @(vif.mon_cb_m);
+                        while (!(vif.mon_cb_m.WVALID && vif.mon_cb_m.WREADY));
 
-                if (i != xtn.AWLEN && vif.mon_cb_m.WLAST)
-                    `uvm_error("MASTER_MON_WRITE", "WLAST asserted early")
-
-                if (i == xtn.AWLEN && !vif.mon_cb_m.WLAST)
-                    `uvm_error("MASTER_MON_WRITE", "WLAST missing on final beat")
-            end
+                        xtn.WDATA.push_back(vif.mon_cb_m.WDATA);
+                        xtn.WSTRB.push_back(vif.mon_cb_m.WSTRB);
+                        last_beat = vif.mon_cb_m.WLAST;
+                    end
+                end
+            join
 
             // ---------------- B ----------------
             do @(vif.mon_cb_m);

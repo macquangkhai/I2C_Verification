@@ -8,6 +8,7 @@ module tb_top;
     import axi_pkg::*;
     import i2c_agent_pkg::*;
     import smoke_test_pkg::*;
+    import soc_i2c_pkg::*;
 
     //-------------------------------------------------------------------------
     // 1. Clock & Reset Generation (100 MHz)
@@ -26,6 +27,7 @@ module tb_top;
     i2c_intf u_i2c_if ();
 
     initial begin
+        u_i2c_if.clk_int = 1'b1; // Release SCL so DUT i2c_master_axil drives it
         u_axi_if.ARESETn = 1'b0;
         #50ns;
         u_axi_if.ARESETn = 1'b1;
@@ -47,7 +49,7 @@ module tb_top;
         uvm_config_db#(virtual axi_if)::set(null, "*", "axi_vif", u_axi_if);
         uvm_config_db#(virtual i2c_intf)::set(null, "*", "i2c_vif", u_i2c_if);
 
-        run_test("phase2_smoke_test");
+        run_test("i2c_write_read_test");
     end
 
 endmodule : tb_top

@@ -296,8 +296,58 @@ package soc_i2c_pkg;
     endclass : i2c_slave_rsp_seq
 
     //-------------------------------------------------------------------------
-    // 6. Virtual Sequence: Write 2 bytes + Read 2 bytes on I2C addr 7'h50
+    // 6. Virtual Sequences
     //-------------------------------------------------------------------------
+    class i2c_reg_rw_vseq extends uvm_sequence;
+        `uvm_object_utils(i2c_reg_rw_vseq)
+        `uvm_declare_p_sequencer(soc_virtual_sequencer)
+
+        function new(string name = "i2c_reg_rw_vseq");
+            super.new(name);
+        endfunction
+
+        task axil_write(bit [31:0] addr, bit [31:0] data);
+            axi_axil_wr_seq seq = axi_axil_wr_seq::type_id::create("wr_seq");
+            seq.addr = addr;
+            seq.data = data;
+            seq.start(p_sequencer.axi_seqr);
+        endtask
+
+        task axil_read(bit [31:0] addr, output bit [31:0] data);
+            axi_axil_rd_seq seq = axi_axil_rd_seq::type_id::create("rd_seq");
+            seq.addr = addr;
+            seq.start(p_sequencer.axi_seqr);
+            data = seq.rdata;
+        endtask
+
+        task check_reg(string name, bit [31:0] addr, bit [31:0] exp);
+            bit [31:0] got;
+            axil_read(addr, got);
+            if (got === exp)
+                `uvm_info("REG_RW_PASS", $sformatf("%s (0x%02h) match: 0x%08h", name, addr, got), UVM_LOW)
+            else
+                `uvm_error("REG_RW_ERR", $sformatf("%s (0x%02h) mismatch: exp=0x%08h, got=0x%08h", name, addr, exp, got))
+        endtask
+
+        task body();
+            bit [31:0] test_vals[4] = '{32'hABCD_1234, 32'h0000_FFFF, 32'h0000_0000, 32'h0000_0004};
+
+            // 1. Check reset values of Status (0x00) and Prescale (0x0C)
+            check_reg("STATUS_RESET",   REG_STATUS,   32'h0000_4900); // cmd/wr/rd_empty = 1
+            check_reg("PRESCALE_RESET", REG_PRESCALE, 32'h0000_0001); // DEFAULT_PRESCALE = 1
+
+            // 2. Write & readback Prescale (lower 16 bits RW, upper 16 bits always 0)
+            foreach (test_vals[i]) begin
+                axil_write(REG_PRESCALE, test_vals[i]);
+                check_reg($sformatf("PRESCALE_RW_%0d", i), REG_PRESCALE, {16'h0000, test_vals[i][15:0]});
+            end
+
+            // 3. Attempt write to Read-Only Status bits -> must remain 0x0000_4900
+            axil_write(REG_STATUS, 32'hFFFF_FFFF);
+            check_reg("STATUS_RO_CHECK", REG_STATUS, 32'h0000_4900);
+        endtask
+    endclass : i2c_reg_rw_vseq
+
     class i2c_write_read_vseq extends uvm_sequence;
         `uvm_object_utils(i2c_write_read_vseq)
         `uvm_declare_p_sequencer(soc_virtual_sequencer)
@@ -387,6 +437,22 @@ package soc_i2c_pkg;
             env = soc_i2c_env::type_id::create("env", this);
         endfunction
     endclass : soc_i2c_base_test
+
+    class i2c_reg_rw_test extends soc_i2c_base_test;
+        `uvm_component_utils(i2c_reg_rw_test)
+
+        function new(string name = "i2c_reg_rw_test", uvm_component parent = null);
+            super.new(name, parent);
+        endfunction
+
+        task run_phase(uvm_phase phase);
+            i2c_reg_rw_vseq vseq = i2c_reg_rw_vseq::type_id::create("vseq");
+            phase.raise_objection(this);
+            vseq.start(env.v_seqr);
+            #50ns;
+            phase.drop_objection(this);
+        endtask
+    endclass : i2c_reg_rw_test
 
     class i2c_write_read_test extends soc_i2c_base_test;
         `uvm_component_utils(i2c_write_read_test)

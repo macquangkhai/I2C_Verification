@@ -1,9 +1,19 @@
 #==============================================================================#
-# Vivado xsim Makefile for i2c_master_axil UVM Testbench (Phase 2)
+# Vivado xsim Makefile for i2c_master_axil UVM Testbench
 #==============================================================================#
 
 TEST ?= i2c_write_read_test
 SNAP ?= sim_snap
+
+HIGH_TESTS := \
+	phase2_smoke_test \
+	i2c_reg_rw_test \
+	i2c_write_read_test \
+	i2c_single_write_test \
+	i2c_single_read_test \
+	i2c_rstart_test \
+	i2c_nack_test \
+	i2c_fifo_stress_test
 
 RTL_DIR := ../rtl/source
 AXI_DIR := ../uvm/AXI_VIP
@@ -34,7 +44,7 @@ TB_FILES := \
 	i2c_master_axil_wrapper.sv \
 	tb_top.sv
 
-.PHONY: all comp elab run clean
+.PHONY: all comp elab run regress clean
 
 all: run
 
@@ -47,5 +57,20 @@ elab: comp
 run: elab
 	xsim $(SNAP) -testplusarg UVM_TESTNAME=$(TEST) -R
 
+regress: elab
+	@fail=0; \
+	for t in $(HIGH_TESTS); do \
+		echo "=== Running $$t ==="; \
+		xsim $(SNAP) -testplusarg UVM_TESTNAME=$$t -log regress_$$t.log -R >/dev/null; \
+		err=$$(grep -E "^UVM_(ERROR|FATAL) :" regress_$$t.log | awk '{s+=$$NF} END{print s+0}'); \
+		if [ "$$err" = "0" ]; then \
+			echo "  [PASS] $$t"; \
+		else \
+			echo "  [FAIL] $$t (errors/fatals=$$err)"; \
+			fail=1; \
+		fi; \
+	done; \
+	exit $$fail
+
 clean:
-	rm -rf xsim.dir *.log *.pb *.jou *.wdb
+	rm -rf xsim.dir xsim.covdb *.log *.pb *.jou *.wdb

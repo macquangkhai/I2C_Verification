@@ -145,8 +145,10 @@ package soc_i2c_pkg;
                 bins read  = {1'b1};
             }
             cp_addr: coverpoint cov_xtn.addr {
-                bins target_50 = {7'h50};
-                bins others    = default;
+                bins addr_24 = {7'h24};
+                bins addr_50 = {7'h50};
+                bins addr_7e = {7'h7E};
+                bins others  = default;
             }
             cp_stop: coverpoint cov_xtn.stop_seen {
                 bins stop_ok = {1'b1};
@@ -176,8 +178,10 @@ package soc_i2c_pkg;
     class soc_virtual_sequencer extends uvm_sequencer;
         `uvm_component_utils(soc_virtual_sequencer)
 
-        axi_pkg::master_seqr           axi_seqr;
-        i2c_agent_pkg::slave_sequencer i2c_seqr;
+        axi_pkg::master_seqr              axi_seqr;
+        i2c_agent_pkg::slave_sequencer    i2c_seqr;
+        i2c_agent_pkg::slave_agent_config i2c_cfg;
+        virtual i2c_intf                  i2c_vif;
 
         function new(string name = "soc_virtual_sequencer", uvm_component parent = null);
             super.new(name, parent);
@@ -231,6 +235,8 @@ package soc_i2c_pkg;
             super.connect_phase(phase);
             v_seqr.axi_seqr = axi_agt.seqrh;
             v_seqr.i2c_seqr = i2c_slv_agt.sequencer;
+            v_seqr.i2c_cfg  = i2c_cfg;
+            v_seqr.i2c_vif  = i2c_cfg.vif;
 
             axi_agt.monh.analysis_port.connect(scb.axi_fifo.analysis_export);
             i2c_slv_agt.monitor.ap.connect(scb.i2c_fifo.analysis_export);
@@ -591,6 +597,91 @@ package soc_i2c_pkg;
         endtask
     endclass : i2c_fifo_stress_vseq
 
+    class i2c_prescale_vseq extends soc_i2c_base_vseq;
+        `uvm_object_utils(i2c_prescale_vseq)
+
+        function new(string name = "i2c_prescale_vseq");
+            super.new(name);
+        endfunction
+
+        task measure_scl_period(input bit [15:0] prescale_val, input bit [7:0] wr_byte, output time scl_period);
+            i2c_slave_rsp_seq slv_rsp = i2c_slave_rsp_seq::type_id::create("slv_rsp");
+            time t1, t2;
+
+            axil_write(REG_PRESCALE, {16'h0000, prescale_val});
+            fork
+                slv_rsp.start(p_sequencer.i2c_seqr);
+                begin
+                    axil_write(REG_DATA, {24'h0000_01, wr_byte});
+                    axil_write(REG_COMMAND, 32'h0000_1550); // start + write + stop at 0x50
+                end
+                begin
+                    // Measure period between 3rd and 4th rising SCL edge during transfer
+                    repeat (3) @(posedge p_sequencer.i2c_vif.scl);
+                    t1 = $time;
+                    @(posedge p_sequencer.i2c_vif.scl);
+                    t2 = $time;
+                    scl_period = t2 - t1;
+                end
+            join
+            wait_i2c_idle();
+        endtask
+
+        task body();
+            time t_p1, t_p25;
+
+            measure_scl_period(16'd1,  8'hA1, t_p1);
+            `uvm_info("PRESCALE_INFO", $sformatf("Prescale=1  -> measured SCL period = %0t", t_p1), UVM_LOW)
+
+            measure_scl_period(16'd25, 8'hB2, t_p25);
+            `uvm_info("PRESCALE_INFO", $sformatf("Prescale=25 -> measured SCL period = %0t", t_p25), UVM_LOW)
+
+            // RTL quarter-period uses delay_next = prescale (+ synchronizer/scl_rise cycles)
+            if (t_p1 >= 40ns && t_p1 <= 160ns && t_p25 >= 1000ns && t_p25 <= 1200ns && t_p25 > (t_p1 * 6))
+                `uvm_info("PRESCALE_PASS", $sformatf("SCL period scales cleanly: T(1)=%0t, T(25)=%0t", t_p1, t_p25), UVM_LOW)
+            else
+                `uvm_error("PRESCALE_ERR", $sformatf("Unexpected SCL period scaling: T(1)=%0t, T(25)=%0t", t_p1, t_p25))
+        endtask
+    endclass : i2c_prescale_vseq
+
+    class i2c_addr_sweep_vseq extends soc_i2c_base_vseq;
+        `uvm_object_utils(i2c_addr_sweep_vseq)
+
+        function new(string name = "i2c_addr_sweep_vseq");
+            super.new(name);
+        endfunction
+
+        task body();
+            bit [6:0] addrs[3] = '{7'h24, 7'h50, 7'h7E};
+            bit [31:0] status;
+
+            axil_write(REG_PRESCALE, 32'h0000_0004);
+
+            foreach (addrs[i]) begin
+                i2c_slave_rsp_seq slv_rsp = i2c_slave_rsp_seq::type_id::create($sformatf("slv_rsp_%0d", i));
+                bit [7:0] wr_byte = 8'h30 + i[7:0];
+
+                p_sequencer.i2c_cfg.slave_addr      = addrs[i];
+                p_sequencer.i2c_cfg.accept_any_addr = 1'b0;
+
+                fork
+                    slv_rsp.start(p_sequencer.i2c_seqr);
+                    begin
+                        axil_write(REG_DATA, {24'h0000_01, wr_byte});
+                        axil_write(REG_COMMAND, 32'h0000_1500 | {25'd0, addrs[i]});
+                    end
+                join
+                wait_i2c_idle();
+
+                axil_read(REG_STATUS, status);
+                if (status[3] !== 1'b0)
+                    `uvm_error("ADDR_SWEEP_ERR", $sformatf("Unexpected NACK for slave addr 0x%02h (Status=0x%08h)", addrs[i], status))
+                else
+                    `uvm_info("ADDR_SWEEP_PASS", $sformatf("Address 0x%02h ACKed and wrote 0x%02h OK", addrs[i], wr_byte), UVM_LOW)
+            end
+        endtask
+    endclass : i2c_addr_sweep_vseq
+
     //-------------------------------------------------------------------------
     // 7. Tests
     //-------------------------------------------------------------------------
@@ -722,5 +813,37 @@ package soc_i2c_pkg;
             phase.drop_objection(this);
         endtask
     endclass : i2c_fifo_stress_test
+
+    class i2c_prescale_test extends soc_i2c_base_test;
+        `uvm_component_utils(i2c_prescale_test)
+
+        function new(string name = "i2c_prescale_test", uvm_component parent = null);
+            super.new(name, parent);
+        endfunction
+
+        task run_phase(uvm_phase phase);
+            i2c_prescale_vseq vseq = i2c_prescale_vseq::type_id::create("vseq");
+            phase.raise_objection(this);
+            vseq.start(env.v_seqr);
+            #100ns;
+            phase.drop_objection(this);
+        endtask
+    endclass : i2c_prescale_test
+
+    class i2c_addr_sweep_test extends soc_i2c_base_test;
+        `uvm_component_utils(i2c_addr_sweep_test)
+
+        function new(string name = "i2c_addr_sweep_test", uvm_component parent = null);
+            super.new(name, parent);
+        endfunction
+
+        task run_phase(uvm_phase phase);
+            i2c_addr_sweep_vseq vseq = i2c_addr_sweep_vseq::type_id::create("vseq");
+            phase.raise_objection(this);
+            vseq.start(env.v_seqr);
+            #100ns;
+            phase.drop_objection(this);
+        endtask
+    endclass : i2c_addr_sweep_test
 
 endpackage : soc_i2c_pkg

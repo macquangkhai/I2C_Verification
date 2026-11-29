@@ -15,6 +15,12 @@ HIGH_TESTS := \
 	i2c_nack_test \
 	i2c_fifo_stress_test
 
+LOW_TESTS := \
+	i2c_prescale_test \
+	i2c_addr_sweep_test
+
+ALL_TESTS := $(HIGH_TESTS) $(LOW_TESTS)
+
 RTL_DIR := ../rtl/source
 AXI_DIR := ../uvm/AXI_VIP
 I2C_DIR := ../uvm/I2C_VIP/I2C_tb_files/src
@@ -59,7 +65,7 @@ run: elab
 
 regress: elab
 	@fail=0; \
-	for t in $(HIGH_TESTS); do \
+	for t in $(ALL_TESTS); do \
 		echo "=== Running $$t ==="; \
 		xsim $(SNAP) -testplusarg UVM_TESTNAME=$$t -log regress_$$t.log -R >/dev/null; \
 		err=$$(grep -E "^UVM_(ERROR|FATAL) :" regress_$$t.log | awk '{s+=$$NF} END{print s+0}'); \

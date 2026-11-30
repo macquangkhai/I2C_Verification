@@ -386,12 +386,12 @@ if (CMD_FIFO) begin
         .rst(rst),
         // AXI input
         .s_axis_tdata({cmd_address_reg, cmd_start_reg, cmd_read_reg, cmd_write_reg, cmd_write_multiple_reg, cmd_stop_reg}),
-        .s_axis_tkeep(0),
+        .s_axis_tkeep(1'b0),
         .s_axis_tvalid(cmd_valid_reg),
         .s_axis_tready(cmd_ready),
         .s_axis_tlast(1'b0),
-        .s_axis_tid(0),
-        .s_axis_tdest(0),
+        .s_axis_tid(8'd0),
+        .s_axis_tdest(8'd0),
         .s_axis_tuser(1'b0),
         // AXI output
         .m_axis_tdata({cmd_address_int, cmd_start_int, cmd_read_int, cmd_write_int, cmd_write_multiple_int, cmd_stop_int}),
@@ -401,7 +401,13 @@ if (CMD_FIFO) begin
         .m_axis_tlast(),
         .m_axis_tid(),
         .m_axis_tdest(),
-        .m_axis_tuser()
+        .m_axis_tuser(),
+        // Status
+        .status_overflow(),
+        .status_bad_frame(),
+        .status_good_frame(),
+        .status_full(),
+        .status_empty()
     );
 end else begin
     assign cmd_address_int = cmd_address_reg;
@@ -430,12 +436,12 @@ if (WRITE_FIFO) begin
         .rst(rst),
         // AXI input
         .s_axis_tdata(data_in_reg),
-        .s_axis_tkeep(0),
+        .s_axis_tkeep(1'b0),
         .s_axis_tvalid(data_in_valid_reg),
         .s_axis_tready(data_in_ready),
         .s_axis_tlast(data_in_last_reg),
-        .s_axis_tid(0),
-        .s_axis_tdest(0),
+        .s_axis_tid(8'd0),
+        .s_axis_tdest(8'd0),
         .s_axis_tuser(1'b0),
         // AXI output
         .m_axis_tdata(data_in_int),
@@ -445,7 +451,13 @@ if (WRITE_FIFO) begin
         .m_axis_tlast(data_in_last_int),
         .m_axis_tid(),
         .m_axis_tdest(),
-        .m_axis_tuser()
+        .m_axis_tuser(),
+        // Status
+        .status_overflow(),
+        .status_bad_frame(),
+        .status_good_frame(),
+        .status_full(),
+        .status_empty()
     );
 end else begin
     assign data_in_int = data_in_reg;
@@ -470,13 +482,13 @@ if (READ_FIFO) begin
         .rst(rst),
         // AXI input
         .s_axis_tdata(data_out_int),
-        .s_axis_tkeep(0),
+        .s_axis_tkeep(1'b0),
         .s_axis_tvalid(data_out_valid_int),
         .s_axis_tready(data_out_ready_int),
         .s_axis_tlast(data_out_last_int),
-        .s_axis_tid(0),
-        .s_axis_tdest(0),
-        .s_axis_tuser(0),
+        .s_axis_tid(8'd0),
+        .s_axis_tdest(8'd0),
+        .s_axis_tuser(1'b0),
         // AXI output
         .m_axis_tdata(data_out),
         .m_axis_tkeep(),
@@ -485,7 +497,13 @@ if (READ_FIFO) begin
         .m_axis_tlast(data_out_last),
         .m_axis_tid(),
         .m_axis_tdest(),
-        .m_axis_tuser()
+        .m_axis_tuser(),
+        // Status
+        .status_overflow(),
+        .status_bad_frame(),
+        .status_good_frame(),
+        .status_full(),
+        .status_empty()
     );
 end else begin
     assign data_out = data_out_int;

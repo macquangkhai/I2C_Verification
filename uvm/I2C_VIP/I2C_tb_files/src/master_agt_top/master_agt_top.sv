@@ -32,7 +32,7 @@
 class master_agt_top extends uvm_agent;
 `uvm_component_utils(master_agt_top)
 
-master_agent magt[];
+i2c_master_agent magt[];
 environment_config ecfg;
 
 
@@ -77,7 +77,7 @@ magt=new[ecfg.no_of_magent];
 
 foreach(magt[i])
  begin
-  magt[i]=master_agent::type_id::create($sformatf("magt[%0d]",i),this);
+  magt[i]=i2c_master_agent::type_id::create($sformatf("magt[%0d]",i),this);
    uvm_config_db#(master_agent_config)::set(this,"*","MASTER_AGENT_CONFIG",ecfg.mcfg[i]);
  end
 endfunction

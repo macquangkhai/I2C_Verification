@@ -18,7 +18,7 @@
 class slave_agt_top extends uvm_agent;
 `uvm_component_utils(slave_agt_top)
 
-slave_agent sagt[];
+i2c_slave_agent sagt[];
 environment_config ecfg;
 
 
@@ -63,7 +63,7 @@ function void slave_agt_top::build_phase(uvm_phase phase);
   sagt=new[ecfg.no_of_sagent];
 foreach(sagt[i])
  begin
-  sagt[i]=slave_agent::type_id::create($sformatf("magt[%0d]",i),this);
+  sagt[i]=i2c_slave_agent::type_id::create($sformatf("magt[%0d]",i),this);
    uvm_config_db#(slave_agent_config)::set(this,"*","SLAVE_AGT_CONFIG",ecfg.scfg[i]);
  end
 endfunction:build_phase

@@ -25,11 +25,11 @@
 // Description of the class :
 // This class acts like a container. 
 //-----------------------------------------------------------------------------
-`ifndef master_agent
-`define master_agent
+`ifndef i2c_master_agent
+`define i2c_master_agent
 
-class master_agent extends uvm_agent;
-`uvm_component_utils(master_agent)
+class i2c_master_agent extends uvm_agent;
+`uvm_component_utils(i2c_master_agent)
 
 master_driver driver;
 master_monitor monitor;
@@ -41,7 +41,7 @@ master_agent_config mcfg;
 // Externally defined tasks and functions
 //---------------------------------------------
 
-extern function new(string name="master_agent",uvm_component parent);
+extern function new(string name="i2c_master_agent",uvm_component parent);
 extern function void build_phase(uvm_phase phase);
 extern function void connect_phase(uvm_phase phase);
 
@@ -56,7 +56,7 @@ endclass
 //  parent - parent under which this component is created
 //-----------------------------------------------------------------------------
 
-function master_agent::new(string name="master_agent",uvm_component parent);
+function i2c_master_agent::new(string name="i2c_master_agent",uvm_component parent);
 	super.new(name,parent);
 endfunction
 
@@ -70,10 +70,10 @@ endfunction
 //-----------------------------------------------------------------------------
 
 
-function void master_agent::build_phase(uvm_phase phase);
+function void i2c_master_agent::build_phase(uvm_phase phase);
 
   if(!uvm_config_db#(master_agent_config)::get(this,"","MASTER_AGT_CONFIG",mcfg))
-   `uvm_fatal("master_agent","COULDNT GET")
+   `uvm_fatal("i2c_master_agent","COULDNT GET")
 
      monitor=master_monitor::type_id::create("monitor",this);
   if(mcfg.is_active==UVM_ACTIVE)
@@ -94,7 +94,7 @@ endfunction
 //  phase - stores the current phase 
 //-----------------------------------------------------------------------------
 
-function void master_agent::connect_phase(uvm_phase phase);
+function void i2c_master_agent::connect_phase(uvm_phase phase);
   if(mcfg.is_active==UVM_ACTIVE)
     driver.seq_item_port.connect(sequencer.seq_item_export);
 endfunction

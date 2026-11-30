@@ -195,7 +195,7 @@ package soc_i2c_pkg;
         `uvm_component_utils(soc_i2c_env)
 
         axi_pkg::master_agent             axi_agt;
-        i2c_agent_pkg::slave_agent        i2c_slv_agt;
+        i2c_agent_pkg::i2c_slave_agent    i2c_slv_agt;
         axi_pkg::m_config                 axi_cfg;
         i2c_agent_pkg::slave_agent_config i2c_cfg;
 
@@ -225,7 +225,7 @@ package soc_i2c_pkg;
             uvm_config_db#(i2c_agent_pkg::slave_agent_config)::set(this, "i2c_slv_agt*", "SLAVE_AGT_CONFIG", i2c_cfg);
 
             axi_agt     = axi_pkg::master_agent::type_id::create("axi_agt", this);
-            i2c_slv_agt = i2c_agent_pkg::slave_agent::type_id::create("i2c_slv_agt", this);
+            i2c_slv_agt = i2c_agent_pkg::i2c_slave_agent::type_id::create("i2c_slv_agt", this);
             v_seqr      = soc_virtual_sequencer::type_id::create("v_seqr", this);
             scb         = i2c_axi_scoreboard::type_id::create("scb", this);
             cov         = i2c_coverage::type_id::create("cov", this);

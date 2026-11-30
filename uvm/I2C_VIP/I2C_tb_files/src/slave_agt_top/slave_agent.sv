@@ -14,8 +14,8 @@
 // This class acts like a container. 
 //-----------------------------------------------------------------------------
 
-class slave_agent extends uvm_agent;
-`uvm_component_utils(slave_agent)
+class i2c_slave_agent extends uvm_agent;
+`uvm_component_utils(i2c_slave_agent)
 
 slave_driver driver;
 slave_monitor monitor;
@@ -27,7 +27,7 @@ slave_agent_config scfg;
 // Externally defined tasks and functions
 //---------------------------------------------
 
-extern function new(string name="slave_agent",uvm_component parent);
+extern function new(string name="i2c_slave_agent",uvm_component parent);
 extern function void build_phase(uvm_phase phase);
 extern function void connect_phase(uvm_phase phase);
 
@@ -42,7 +42,7 @@ endclass
 //  parent - parent under which this component is created
 //-----------------------------------------------------------------------------
 
-function slave_agent::new(string name="slave_agent",uvm_component parent);
+function i2c_slave_agent::new(string name="i2c_slave_agent",uvm_component parent);
 	super.new(name,parent);
 endfunction:new
 
@@ -56,10 +56,10 @@ endfunction:new
 //-----------------------------------------------------------------------------
 
 
-function void slave_agent::build_phase(uvm_phase phase);
+function void i2c_slave_agent::build_phase(uvm_phase phase);
 
   if(!uvm_config_db#(slave_agent_config)::get(this,"","SLAVE_AGT_CONFIG",scfg))
-   `uvm_fatal("slave_agent","COULDNT GET")
+   `uvm_fatal("i2c_slave_agent","COULDNT GET")
 
      monitor=slave_monitor::type_id::create("monitor",this);
   if(scfg.is_active==UVM_ACTIVE)
@@ -80,7 +80,7 @@ endfunction:build_phase
 //  phase - stores the current phase 
 //-----------------------------------------------------------------------------
 
-function void slave_agent::connect_phase(uvm_phase phase);
+function void i2c_slave_agent::connect_phase(uvm_phase phase);
   if(scfg.is_active==UVM_ACTIVE)
     driver.seq_item_port.connect(sequencer.seq_item_export);
 endfunction:connect_phase

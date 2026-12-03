@@ -170,6 +170,17 @@ package soc_i2c_pkg;
             cov_xtn = t;
             cg_i2c.sample();
         endfunction
+
+        function void report_phase(uvm_phase phase);
+            super.report_phase(phase);
+            `uvm_info("COV_REPORT", $sformatf("Functional Coverage: total=%.2f%% (rw=%.1f%%, addr=%.1f%%, stop/rstart=%.1f%%, ack/nack=%.1f%%, cross=%.1f%%)",
+                      cg_i2c.get_inst_coverage(),
+                      cg_i2c.cp_rw.get_inst_coverage(),
+                      cg_i2c.cp_addr.get_inst_coverage(),
+                      cg_i2c.cp_stop.get_inst_coverage(),
+                      cg_i2c.cp_addr_ack.get_inst_coverage(),
+                      cg_i2c.cross_rw_addr.get_inst_coverage()), UVM_LOW)
+        endfunction
     endclass : i2c_coverage
 
     //-------------------------------------------------------------------------

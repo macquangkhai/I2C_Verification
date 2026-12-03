@@ -9,8 +9,8 @@ bind axi_if axi_assertions #(
     .DATA_WIDTH(32),
     .ID_WIDTH(4)
 ) u_axi_protocol_checks (
-    .aclk(aclk),        
-    .aresetn(aresetn),  
+    .aclk(ACLK),        
+    .aresetn(ARESETn),  
     
     // Port mapping matched to AXI standard uppercase names in axi_if
     .AWID(AWID),

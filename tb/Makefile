@@ -40,6 +40,8 @@ RTL_FILES := \
 VIP_FILES := \
 	$(AXI_DIR)/axi_defs.sv \
 	$(AXI_DIR)/interface/axi_if.sv \
+	$(AXI_DIR)/assertions/axi_assertions.sv \
+	$(AXI_DIR)/assertions/axi_assertions_bind.sv \
 	$(AXI_DIR)/axi_pkg.sv \
 	$(I2C_DIR)/interface/i2c_intf.sv \
 	$(I2C_DIR)/test/i2c_agent_pkg.sv
@@ -50,7 +52,7 @@ TB_FILES := \
 	i2c_master_axil_wrapper.sv \
 	tb_top.sv
 
-.PHONY: all comp elab run regress clean
+.PHONY: all comp elab run regress cov clean
 
 all: run
 
@@ -61,13 +63,14 @@ elab: comp
 	xelab -L uvm tb_top -s $(SNAP) -debug typical
 
 run: elab
-	xsim $(SNAP) -testplusarg UVM_TESTNAME=$(TEST) -R
+	xsim $(SNAP) -testplusarg UVM_TESTNAME=$(TEST) -testplusarg ASSERT_ON -R
 
 regress: elab
+	@rm -rf xsim.covdb
 	@fail=0; \
 	for t in $(ALL_TESTS); do \
 		echo "=== Running $$t ==="; \
-		xsim $(SNAP) -testplusarg UVM_TESTNAME=$$t -log regress_$$t.log -R >/dev/null; \
+		xsim $(SNAP) -testplusarg UVM_TESTNAME=$$t -testplusarg ASSERT_ON -cov_db_name $$t -log regress_$$t.log -R >/dev/null; \
 		err=$$(grep -E "^UVM_(ERROR|FATAL) :" regress_$$t.log | awk '{s+=$$NF} END{print s+0}'); \
 		if [ "$$err" = "0" ]; then \
 			echo "  [PASS] $$t"; \
@@ -78,5 +81,9 @@ regress: elab
 	done; \
 	exit $$fail
 
+cov:
+	@echo "=== Functional Coverage Summary (from UVM cg_i2c logs) ==="
+	@grep -h "COV_REPORT" regress_*.log || echo "Run 'make regress' first to generate logs."
+
 clean:
-	rm -rf xsim.dir xsim.covdb *.log *.pb *.jou *.wdb
+	rm -rf xsim.dir xsim.covdb cov_report *.log *.pb *.jou *.wdb

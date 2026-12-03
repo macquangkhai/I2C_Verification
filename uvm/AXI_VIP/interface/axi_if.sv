@@ -17,14 +17,14 @@ interface axi_if #(
 	logic [LEN_WIDTH-1 :0] 		AWLEN;
 	logic [2:0] 				AWSIZE;
 	logic [1:0] 				AWBURST;
-	logic						AWVALID;
+	logic						AWVALID = 1'b0;
 	logic						AWREADY;
 	
 //==========WRITE DATA CHANNEL ================//
 	logic [DATA_WIDTH-1:0]		WDATA;
 	logic [(DATA_WIDTH/8)-1:0] 	WSTRB;
 	logic 						WLAST;
-	logic						WVALID;
+	logic						WVALID = 1'b0;
 	logic						WREADY;
 	
 //==========WRITE RESPONSE CHANNEL ============//
@@ -39,7 +39,7 @@ interface axi_if #(
 	logic [LEN_WIDTH-1:0] 		ARLEN;
 	logic [2:0] 				ARSIZE;
 	logic [1:0] 				ARBURST;
-	logic						ARVALID;
+	logic						ARVALID = 1'b0;
 	logic						ARREADY;
 	
 //==========READ DATA CHANNEL ================//

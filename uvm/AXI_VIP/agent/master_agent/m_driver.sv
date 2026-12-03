@@ -51,12 +51,15 @@ endfunction
 
 // RUN PHASE - Driving 
 task m_driver::run_phase(uvm_phase phase);
+    // Initialize AXI Master outputs to 0 during reset
+    vif.drv_cb_m.AWVALID <= 0;
+    vif.drv_cb_m.WVALID  <= 0;
+    vif.drv_cb_m.ARVALID <= 0;
+    vif.drv_cb_m.RREADY  <= 0;
+    vif.drv_cb_m.BREADY  <= 0;
+
     // Wait for reset
     wait(vif.ARESETn === 1);
-    
-    // Initialize Ready signals to 0 (AXI Reset/Default state)
-    vif.drv_cb_m.RREADY <= 0;
-    vif.drv_cb_m.BREADY <= 0;
 
     forever begin
         seq_item_port.get_next_item(req);
